@@ -1,5 +1,29 @@
 import { Fragment, type ReactNode } from 'react'
 
+import katex from 'katex'
+import 'katex/dist/katex.min.css'
+
+function formulas(text: string): ReactNode {
+  const nodes: ReactNode[] = []
+  let end = 0
+  const pattern = /\\\(([\s\S]{1,2048}?)\\\)|\\\[([\s\S]{1,2048}?)\\\]|\$\$([^$]{1,2048}?)\$\$|(?<![\\$])\$(?!\s|\$)([^$\n]{1,2048}?)(?<!\s)\$(?!\d|\$)/g
+  for (const m of text.matchAll(pattern)) {
+    nodes.push(text.slice(end, m.index))
+    const displayMode = !!(m[2] || m[3])
+    try {
+      const html = katex.renderToString(m[1] || m[2] || m[3] || m[4], {
+        displayMode, trust: false, throwOnError: true, maxExpand: 200, maxSize: 10, strict: 'ignore'
+      })
+      nodes.push(<span key={m.index} style={displayMode ? { display: 'block', overflowX: 'auto' } : undefined}
+        dangerouslySetInnerHTML={{ __html: html }} />)
+    } catch {
+      nodes.push(m[0])
+    }
+    end = m.index + m[0].length
+  }
+  return end ? [...nodes, text.slice(end)] : text
+}
+
 interface Piece {
   code: boolean
   text: string
@@ -39,7 +63,7 @@ function ticksBefore(text: string, at: number): number {
   return at
 }
 
-/** Minimal markdown → React (no HTML injection path): headings, lists, fenced code, inline code, bold. */
+/** Minimal markdown → React (raw HTML stays literal): headings, lists, fenced code, inline code, bold. */
 export function Markdown({ text, streaming = false }: { text: string; streaming?: boolean }) {
   const blocks: ReactNode[] = []
   const [head, rest] = limit(text.replace(/\r/g, ''))
@@ -87,7 +111,7 @@ export function Markdown({ text, streaming = false }: { text: string; streaming?
   return <div className="md">{blocks}</div>
 }
 
-/** Bold and code only, for one-line answers and bullets that must not become blocks. */
+/** Bold, formulas and code, for one-line answers and bullets that must not become blocks. */
 export function MarkdownInline({ text, streaming = false }: { text: string; streaming?: boolean }) {
   const [head, rest] = limit(text.replace(/\r/g, ''))
   if (rest) streaming = false
@@ -173,7 +197,7 @@ function bold(pieces: Piece[], streaming: boolean): ReactNode[] {
   const out: ReactNode[] = []
   let open = -1
   const add = (s: string) => {
-    if (s) out.push(<Fragment key={out.length}>{s}</Fragment>)
+    if (s) out.push(<Fragment key={out.length}>{formulas(s)}</Fragment>)
   }
   pieces.forEach(({ code, text }, n) => {
     if (code) {

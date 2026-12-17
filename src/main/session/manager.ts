@@ -113,6 +113,7 @@ export class SessionManager {
   private board = new AnswerBoard()
   private inflight = new Map<string, Inflight>()
   private finals: TranscriptSegment[] = []
+  private study = false
   private index: Bm25Index | null = null
   private startedAt = 0
   private persist = true
@@ -253,6 +254,7 @@ export class SessionManager {
 
   reloadKnowledge(): void {
     const chunks = this.d.db.chunksForProfile(this.d.profile().id)
+    this.study = chunks.some(c => c.kind === 'report' || c.kind === 'lecture')
     this.index = chunks.length ? new Bm25Index(chunks) : null
   }
 
@@ -644,6 +646,7 @@ export class SessionManager {
     const windowStart = q.endMs - s.contextWindowMin * 60_000
     const knowledge: Chunk[] = this.index ? this.index.search(q.text, 8).map((r) => r.chunk) : []
     const prompt = buildPrompt({
+      study: this.study,
       question: q.text,
       kind,
       profile,

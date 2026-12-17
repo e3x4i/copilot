@@ -779,7 +779,7 @@ function registerIpc(): void {
     sessionMgr.reloadKnowledge()
   })
   handle('km:knowledge:list', (profileId: string) => db.listDocs(profileId))
-  handle('km:knowledge:import', async (profileId: string, kind: 'cv' | 'jd' | 'notes') => {
+  handle('km:knowledge:import', async (profileId: string, kind: 'cv' | 'jd' | 'notes' | 'report' | 'lecture') => {
     const r = await dialog.showOpenDialog(dashboard!, {
       title: t('Выберите документ'),
       properties: ['openFile'],
@@ -798,7 +798,7 @@ function registerIpc(): void {
     sessionMgr.reloadKnowledge()
     return { name, chunks: pieces.length, chars: text.length, warning }
   })
-  handle('km:knowledge:addText', (profileId: string, kind: 'cv' | 'jd' | 'notes', name: string, text: string) => {
+  handle('km:knowledge:addText', (profileId: string, kind: 'cv' | 'jd' | 'notes' | 'report' | 'lecture', name: string, text: string) => {
     const pieces = chunkText(text)
     db.addDocument(
       { id: randomUUID(), profileId, name, kind },

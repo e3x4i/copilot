@@ -738,8 +738,16 @@ describe('a question held while the answer is read, with auto-answer', () => {
     }
     for (const [name, end] of Object.entries(ends)) {
       const { mgr, adapter } = await waiting()
-      end(mgr)
-      expect(vi.getTimerCount(), name).toBe(0)
+      // Check this session's timeout specifically. The runner can own unrelated timers.
+      const held = mgr['heldTimer']
+      expect(held, name).toBeDefined()
+      const clear = vi.spyOn(globalThis, 'clearTimeout')
+      try {
+        end(mgr)
+        expect(clear, name).toHaveBeenCalledWith(held)
+      } finally {
+        clear.mockRestore()
+      }
       await tick(10 * HOLD)
       expect(adapter.calls, name).toHaveLength(2)
     }

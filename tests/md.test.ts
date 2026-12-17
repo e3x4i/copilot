@@ -193,3 +193,12 @@ describe('a hostile or endless answer', () => {
     }
   })
 })
+it('typesets lab answers in both views and leaves code literal', () => {
+  for (const render of [html, block]) {
+    expect(render('Опір \\(R_{11}=1784{,}91\\) Ом')).toContain('<msub>')
+    expect(render('\\[\\frac{1}{2}\\]')).toContain('katex-display')
+    expect(render('$R_8$')).toContain('katex-html')
+    expect(render('`$R_8$`')).not.toContain('katex')
+    expect(render('\\(R_{11}', true)).not.toContain('katex')
+  }
+})

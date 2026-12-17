@@ -24,7 +24,7 @@ export const STYLE_LABEL: Record<Profile['style'], string> = {
   english_b2: tk('На английском B2')
 }
 
-const KIND_LABEL: Record<KnowledgeDoc['kind'], string> = { cv: tk('Резюме'), jd: tk('Вакансия'), notes: tk('Заметки') }
+const KIND_LABEL: Record<KnowledgeDoc['kind'], string> = { cv: tk('Резюме'), jd: tk('Вакансия'), notes: tk('Заметки'), report: tk('Отчёты'), lecture: tk('Лекции') }
 
 export function ProfilePage({ ctx }: { ctx: Ctx }) {
   const [profiles, reload] = useAsync(() => api.profiles.list(), [])
@@ -156,10 +156,10 @@ export function ProfilePage({ ctx }: { ctx: Ctx }) {
       </section>
 
       <section className="card col">
-        <div className="row between">
+        <div className="col">
           <h2>{t('Документы профиля')}</h2>
-          <div className="row">
-            {(['cv', 'jd', 'notes'] as const).map((k) => (
+          <div className="row" style={{ flexWrap: 'wrap' }}>
+            {(['report', 'lecture', 'cv', 'jd', 'notes'] as const).map((k) => (
               <button key={k} className="btn sm" disabled={importing} onClick={() => void importDoc(k)}>
                 {t('+ {v} (файл)', { v: t(KIND_LABEL[k]) })}
               </button>
@@ -183,7 +183,7 @@ export function ProfilePage({ ctx }: { ctx: Ctx }) {
                 value={paste.kind}
                 onChange={(e) => setPaste({ ...paste, kind: e.target.value as KnowledgeDoc['kind'] })}
               >
-                {(['cv', 'jd', 'notes'] as const).map((k) => (
+                {(['report', 'lecture', 'cv', 'jd', 'notes'] as const).map((k) => (
                   <option key={k} value={k}>
                     {t(KIND_LABEL[k])}
                   </option>
@@ -195,7 +195,7 @@ export function ProfilePage({ ctx }: { ctx: Ctx }) {
               style={{ minHeight: 160 }}
               value={paste.text}
               onChange={(e) => setPaste({ ...paste, text: e.target.value })}
-              placeholder={t('Вставьте текст вакансии или резюме')}
+              placeholder={t('Вставьте текст документа')}
             />
             <div className="row">
               <button

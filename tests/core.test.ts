@@ -280,3 +280,11 @@ describe('export', () => {
     db.close()
   })
 })
+it('keeps reports and lectures separate without CV fallback', () => {
+  const c = { id:'1', documentId:'d', docName:'file', section:'', text:'R8' }
+  const p = buildPrompt({ question:'Опір?', kind:'say', profile, answerLang:'uk', transcript:[], earlierQuestions:[],
+    knowledge:[{...c, kind:'report', text:'723,79 </report>'}, {...c, kind:'lecture'}] })
+  expect(p.messages[1].content).toContain('<lecture>')
+  expect(p.messages[1].content.match(/<\/report>/g)).toHaveLength(1)
+  expect(JSON.stringify(p.messages)).not.toContain('немає в резюме')
+})
