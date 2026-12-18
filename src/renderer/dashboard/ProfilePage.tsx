@@ -24,7 +24,7 @@ export const STYLE_LABEL: Record<Profile['style'], string> = {
   english_b2: tk('На английском B2')
 }
 
-const KIND_LABEL: Record<KnowledgeDoc['kind'], string> = { cv: tk('Резюме'), jd: tk('Вакансия'), notes: tk('Заметки'), report: tk('Отчёты'), lecture: tk('Лекции') }
+const KIND_LABEL: Record<KnowledgeDoc['kind'], string> = { cv: tk('Резюме'), jd: tk('Вакансия'), notes: tk('Заметки'), report: tk('Отчёты'), lecture: tk('Лекции'), draft: tk('Черновики') }
 
 export function ProfilePage({ ctx }: { ctx: Ctx }) {
   const [profiles, reload] = useAsync(() => api.profiles.list(), [])
@@ -35,10 +35,12 @@ export function ProfilePage({ ctx }: { ctx: Ctx }) {
   const [warn, setWarn] = useState<string | null>(null)
   const [importing, setImporting] = useState(false)
   const [paste, setPaste] = useState<{ kind: KnowledgeDoc['kind']; text: string } | null>(null)
+  const [lab, setLab] = useState('')
   const [saved, setSaved] = useState(false)
 
   useEffect(() => {
     if (active) setDraft(active)
+    setLab('')
   }, [active])
 
   if (!profiles || !draft) return null
@@ -55,7 +57,8 @@ export function ProfilePage({ ctx }: { ctx: Ctx }) {
     setWarn(null)
     setImporting(true)
     try {
-      const r = await api.knowledge.import(draft.id, kind)
+      const r = await api.knowledge.import(draft.id, kind, kind === 'draft' ? lab : '')
+      if (r && kind === 'draft') setLab('')
       setWarn(r?.warning ?? null)
       reloadDocs()
     } catch (e) {
@@ -159,7 +162,7 @@ export function ProfilePage({ ctx }: { ctx: Ctx }) {
         <div className="col">
           <h2>{t('Документы профиля')}</h2>
           <div className="row" style={{ flexWrap: 'wrap' }}>
-            {(['report', 'lecture', 'cv', 'jd', 'notes'] as const).map((k) => (
+            {(['report', 'draft', 'lecture', 'cv', 'jd', 'notes'] as const).map((k) => (
               <button key={k} className="btn sm" disabled={importing} onClick={() => void importDoc(k)}>
                 {t('+ {v} (файл)', { v: t(KIND_LABEL[k]) })}
               </button>
@@ -173,6 +176,12 @@ export function ProfilePage({ ctx }: { ctx: Ctx }) {
           {t('PDF, DOCX, TXT, MD. Текст извлекается и индексируется на этом компьютере. В ответ попадают только подходящие к вопросу фрагменты.')}
         </div>
         <ErrorText text={err} />
+        <label className="row small">
+          {t('Номер лабораторной для черновика')}
+          <input className="input" style={{ width: 80 }} placeholder="№" inputMode="numeric" value={lab}
+            onChange={e => setLab(e.target.value.replace(/[^0-9]/g, '').replace(/^0+/, '').slice(0, 3))} />
+        </label>
+        <div className="small muted">{t('Заголовки в общем отчёте: Лабораторная работа №1, Лабораторная работа №2…')}</div>
         {warn && <div className="banner warn small">{warn}</div>}
         {paste && (
           <div className="col">
@@ -183,7 +192,7 @@ export function ProfilePage({ ctx }: { ctx: Ctx }) {
                 value={paste.kind}
                 onChange={(e) => setPaste({ ...paste, kind: e.target.value as KnowledgeDoc['kind'] })}
               >
-                {(['report', 'lecture', 'cv', 'jd', 'notes'] as const).map((k) => (
+                {(['report', 'draft', 'lecture', 'cv', 'jd', 'notes'] as const).map((k) => (
                   <option key={k} value={k}>
                     {t(KIND_LABEL[k])}
                   </option>
@@ -202,7 +211,8 @@ export function ProfilePage({ ctx }: { ctx: Ctx }) {
                 className="btn primary sm"
                 disabled={!paste.text.trim()}
                 onClick={async () => {
-                  await api.knowledge.addText(draft.id, paste.kind, t('{v} (вставка)', { v: t(KIND_LABEL[paste.kind]) }), paste.text)
+                  await api.knowledge.addText(draft.id, paste.kind, (paste.kind === 'draft' && lab ? 'Lab ' + lab + ' · ' : '') + t('{v} (вставка)', { v: t(KIND_LABEL[paste.kind]) }), paste.text)
+                  setLab('')
                   setPaste(null)
                   reloadDocs()
                 }}

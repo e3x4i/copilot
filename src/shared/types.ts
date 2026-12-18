@@ -184,7 +184,7 @@ export interface KnowledgeDoc {
   id: string
   profileId: string
   name: string
-  kind: 'cv' | 'jd' | 'notes' | 'report' | 'lecture'
+  kind: 'cv' | 'jd' | 'notes' | 'report' | 'lecture' | 'draft'
   chunks: number
   createdAt: number
 }

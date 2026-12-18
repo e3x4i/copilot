@@ -779,7 +779,7 @@ function registerIpc(): void {
     sessionMgr.reloadKnowledge()
   })
   handle('km:knowledge:list', (profileId: string) => db.listDocs(profileId))
-  handle('km:knowledge:import', async (profileId: string, kind: 'cv' | 'jd' | 'notes' | 'report' | 'lecture') => {
+  handle('km:knowledge:import', async (profileId: string, kind: 'cv' | 'jd' | 'notes' | 'report' | 'lecture' | 'draft', lab = '') => {
     const r = await dialog.showOpenDialog(dashboard!, {
       title: t('Выберите документ'),
       properties: ['openFile'],
@@ -790,7 +790,8 @@ function registerIpc(): void {
     const { text, warning } = await readDocument(path, extractInProcess)
     const pieces = chunkText(text)
     const docId = randomUUID()
-    const name = path.split(/[\\/]/).pop()!
+    const prefix = kind === 'draft' && /^[1-9][0-9]{0,2}$/.test(lab) ? 'Lab ' + lab + ' · ' : ''
+    const name = prefix + path.split(/[\\/]/).pop()!
     db.addDocument(
       { id: docId, profileId, name, kind },
       pieces.map((p) => ({ id: randomUUID(), section: p.section, text: p.text }))
@@ -798,7 +799,7 @@ function registerIpc(): void {
     sessionMgr.reloadKnowledge()
     return { name, chunks: pieces.length, chars: text.length, warning }
   })
-  handle('km:knowledge:addText', (profileId: string, kind: 'cv' | 'jd' | 'notes' | 'report' | 'lecture', name: string, text: string) => {
+  handle('km:knowledge:addText', (profileId: string, kind: 'cv' | 'jd' | 'notes' | 'report' | 'lecture' | 'draft', name: string, text: string) => {
     const pieces = chunkText(text)
     db.addDocument(
       { id: randomUUID(), profileId, name, kind },

@@ -17,7 +17,8 @@ import type {
   TranscriptSegment
 } from '@shared/types'
 import type { BudgetManager } from '../budget/budget'
-import { buildPrompt } from '../context/prompt'
+import { buildPrompt, spokenText } from '../context/prompt'
+import { LabIndex } from '../context/labs'
 import { Bm25Index, type Chunk } from '../context/retrieval'
 import type { ProviderAdapter } from '../providers/adapter'
 import { appError, ProviderError, toAppError } from '../providers/errors'
@@ -113,6 +114,7 @@ export class SessionManager {
   private board = new AnswerBoard()
   private inflight = new Map<string, Inflight>()
   private finals: TranscriptSegment[] = []
+  private labs = new LabIndex([])
   private study = false
   private index: Bm25Index | null = null
   private startedAt = 0
@@ -254,8 +256,10 @@ export class SessionManager {
 
   reloadKnowledge(): void {
     const chunks = this.d.db.chunksForProfile(this.d.profile().id)
-    this.study = chunks.some(c => c.kind === 'report' || c.kind === 'lecture')
-    this.index = chunks.length ? new Bm25Index(chunks) : null
+    this.labs = new LabIndex(chunks)
+    this.study = chunks.some(c => c.kind === 'report' || c.kind === 'lecture' || c.kind === 'draft')
+    const regular = chunks.filter(c => c.kind !== 'draft')
+    this.index = regular.length ? new Bm25Index(regular) : null
   }
 
   /** After a language switch: statuses that were built from a key get their text again. */
@@ -644,8 +648,10 @@ export class SessionManager {
       return
     }
     const windowStart = q.endMs - s.contextWindowMin * 60_000
-    const knowledge: Chunk[] = this.index ? this.index.search(q.text, 8).map((r) => r.chunk) : []
+    const comparison = this.labs.compare(q.text)
+    const knowledge: Chunk[] = comparison?.chunks ?? this.index?.search(q.text, 8).map(r => r.chunk) ?? []
     const prompt = buildPrompt({
+      comparison,
       study: this.study,
       question: q.text,
       kind,
@@ -711,17 +717,17 @@ export class SessionManager {
             },
             onText: (delta) => {
               text += delta
-              ev = { ...ev, text }
+              ev = { ...ev, text: spokenText(kind, text, true) }
               publish(ev)
             }
           },
           { timeoutMs: target.cfg.timeoutMs }
         )
         const cost = release(res.usage)
-        ev = { ...ev, text: res.text, status: 'done', latencyMs: res.latencyMs, firstTokenMs: res.firstTokenMs, usage: res.usage, usageCostUsd: cost }
+        ev = { ...ev, text: spokenText(kind, res.text), status: 'done', latencyMs: res.latencyMs, firstTokenMs: res.firstTokenMs, usage: res.usage, usageCostUsd: cost }
         this.d.db.addUsage(this.d.newId(), this.persist ? q.sessionId : null, target.cfg.id, target.model, res.usage.inputTokens, res.usage.outputTokens, cost)
-        this.d.outcome?.(target.cfg.id, target.model, !!res.text.trim())
-        if (!res.text.trim()) {
+        this.d.outcome?.(target.cfg.id, target.model, !!ev.text.trim())
+        if (!ev.text.trim()) {
           // It has been paid for, but a silent «done» with nothing to read looks like a hang.
           const error = { ...appError('unknown', t('лимит мог уйти на размышления — повторите или выберите другую модель')), message: t('Модель вернула пустой ответ') }
           this.d.log('answer_empty', { provider: target.cfg.id, model: target.model, kind, usage: res.usage })
@@ -736,7 +742,7 @@ export class SessionManager {
         release(null)
         const err = e instanceof ProviderError ? e.appError : toAppError(e)
         if (err.code === 'cancelled') {
-          this.finish({ ...ev, text, status: this.board.isActive(q.questionId, q.revision) ? 'cancelled' : 'stale', error: err }, publish)
+          this.finish({ ...ev, text: spokenText(kind, text), status: this.board.isActive(q.questionId, q.revision) ? 'cancelled' : 'stale', error: err }, publish)
           return
         }
         const candidate = !fellBack && !text && ['timeout', 'server', 'rate_limit', 'network'].includes(err.code) ? this.d.fallback(role, target.cfg.id) : null
@@ -757,7 +763,7 @@ export class SessionManager {
           fellBack = true
           continue
         }
-        this.finish({ ...ev, text, status: 'error', error: err }, publish)
+        this.finish({ ...ev, text: spokenText(kind, text), status: 'error', error: err }, publish)
         onFirstToken?.()
         return
       } finally {

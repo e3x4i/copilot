@@ -2,7 +2,7 @@ export interface Chunk {
   id: string
   documentId: string
   docName: string
-  kind: 'cv' | 'jd' | 'notes' | 'report' | 'lecture'
+  kind: 'cv' | 'jd' | 'notes' | 'report' | 'lecture' | 'draft'
   section: string
   text: string
 }
