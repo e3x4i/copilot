@@ -1,6 +1,6 @@
 > **Academic Edition** · [E3X4I](https://github.com/e3x4i) adapted [Copilot by Magerko](https://github.com/Magerko/copilot) for university studies, laboratory work and academic preparation.
 >
-> Import reports and lectures separately in Profiles. Answers distinguish measured results from calculations and render LaTeX formulas in the dashboard and overlay. [Download the academic edition](https://github.com/e3x4i/copilot/releases/tag/academic-0.3.2).
+> Import reports and lectures separately in Profiles. Answers distinguish measured results from calculations and render LaTeX formulas in the dashboard and overlay. [Download the academic edition](https://github.com/e3x4i/copilot/releases/tag/academic-0.3.3).
 >
 > The original documentation below links to upstream releases.
 
