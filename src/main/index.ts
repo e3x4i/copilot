@@ -1,3 +1,5 @@
+import { execFile } from 'node:child_process'
+import { promisify } from 'node:util'
 import { detectUiLang, profileName, setLang, t, tk } from '@shared/i18n'
 import {
   app,
@@ -294,7 +296,7 @@ function showDashboard(): void {
 }
 
 function makeDashboard(): BrowserWindow {
-  const w = createDashboard()
+  const w = createDashboard(s().window.hideFromSwitcher)
   w.on('closed', () => systemAudio.stopAll())
   w.webContents.on('render-process-gone', () => systemAudio.stopAll())
   w.webContents.on('did-start-loading', () => systemAudio.stopAll())
@@ -402,6 +404,7 @@ function panic(): void {
 }
 
 const SHORTCUT_ACTIONS: Record<ShortcutAction, () => void> = {
+  showDashboard,
   toggleOverlay,
   toggleListen,
   answerNow: () => sessionMgr.answerNow('say', 'hotkey'),
@@ -665,7 +668,15 @@ function registerIpc(): void {
     version: app.getVersion()
   }))
   handle('km:shortcut:set', (action: ShortcutAction, accel: string) => setShortcut(action, accel))
-  handle('km:settings:patch', (p: DeepPartial<Settings>) => {
+  handle('km:settings:patch', async (p: DeepPartial<Settings>) => {
+    const hide = p.window?.hideFromSwitcher
+    if (process.platform === 'win32' && typeof hide === 'boolean' && dashboard && !dashboard.isDestroyed()) {
+      const win = dashboard
+      const handle = win.getNativeWindowHandle().readUInt32LE()
+      // SetWindowLong sends synchronous messages to this thread, so never wait synchronously.
+      await promisify(execFile)(loopbackExe, [hide ? '--tool-window' : '--normal-window', String(handle)], { windowsHide: true, timeout: 4000 })
+      if (!win.isDestroyed()) win.setSkipTaskbar(hide)
+    }
     const prev = structuredClone(s())
     settings.patch(p)
     applySettings(prev)

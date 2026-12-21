@@ -36,6 +36,15 @@ describe('shortcuts recorded by 0.2.0 on a Cyrillic layout', () => {
       expect(store.get().shortcuts.toggleOverlay).toBe('Control+Alt+H')
       expect(store.get().shortcuts.panic).toBe('F8')
       expect(store.get().shortcuts.answerNow).toBe('Control+Alt+Enter')
+      expect(store.get().shortcuts.showDashboard).toBe('Control+Alt+P')
+      expect(store.get().window.hideFromSwitcher).toBe(true)
+      store.patch({ window: { hideFromSwitcher: false }, shortcuts: { showDashboard: 'Control+Shift+F10' } })
+      expect(new SettingsStore(file, join(dir, 'p.json')).get().window).toMatchObject({
+        hideFromSwitcher: false, minimizeToTray: true, protectFromCapture: true
+      })
+      const saved = new SettingsStore(file, join(dir, 'p.json')).get().shortcuts
+      expect(saved.showDashboard).toBe('Control+Shift+F10')
+      expect(saved.panic).toBe('F8')
       expect(JSON.parse(readFileSync(file, 'utf8')).shortcuts.toggleOverlay).toBe('Control+Alt+H')
     } finally {
       rmSync(dir, { recursive: true, force: true })

@@ -15,7 +15,7 @@ vi.mock('electron', () => {
 import { runDiagnostics } from '../src/main/diagnostics'
 import { DEFAULT_SETTINGS } from '../src/main/storage/settings'
 import { SecretStore } from '../src/main/storage/secrets'
-import { createOverlay, displayProtectionSupported } from '../src/main/windows/windows'
+import { createDashboard, createPicker, createOverlay, displayProtectionSupported } from '../src/main/windows/windows'
 import { setLang } from '../src/shared/i18n'
 
 const on = (p: NodeJS.Platform) => vi.stubGlobal('process', Object.create(process, { platform: { value: p } }))
@@ -25,6 +25,32 @@ beforeEach(() => {
   made.options.length = made.calls.length = 0
 })
 afterEach(() => vi.unstubAllGlobals())
+
+it('keeps all Windows surfaces out of the taskbar and Alt+Tab without disabling dashboard focus', () => {
+  on('win32')
+  createDashboard()
+  createOverlay(DEFAULT_SETTINGS.overlay)
+  createPicker({ bounds: { x: 0, y: 0, width: 800, height: 600 } } as Electron.Display)
+  expect(made.options).toHaveLength(3)
+  for (const opts of made.options) expect(opts).toMatchObject({ type: 'toolbar', skipTaskbar: true })
+  expect(made.options[0].focusable).not.toBe(false)
+})
+
+it('allows a regular Windows dashboard while keeping hints out of the switcher', () => {
+  on('win32')
+  createDashboard(false)
+  createOverlay(DEFAULT_SETTINGS.overlay)
+  expect(made.options[0].type).toBeUndefined()
+  expect(made.options[0].skipTaskbar).toBeUndefined()
+  expect(made.options[1]).toMatchObject({ type: 'toolbar', skipTaskbar: true })
+})
+
+it('keeps the normal dashboard on macOS', () => {
+  on('darwin')
+  createDashboard()
+  expect(made.options[0].type).toBeUndefined()
+  expect(made.options[0].skipTaskbar).toBeUndefined()
+})
 
 describe('capture protection', () => {
   it('is available on macOS and on Windows 10 2004 or newer', () => {

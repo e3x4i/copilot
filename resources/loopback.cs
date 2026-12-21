@@ -12,13 +12,38 @@ class Loopback
     static volatile bool running = true;
     static readonly JavaScriptSerializer json = new JavaScriptSerializer();
 
+    // Only change the window belonging to the Electron process that started this helper.
+    [DllImport("user32.dll")] static extern uint GetWindowThreadProcessId(IntPtr hwnd, out uint pid);
+    [DllImport("user32.dll", EntryPoint="GetWindowLongW")] static extern int GetStyle(IntPtr hwnd, int index);
+    [DllImport("user32.dll", EntryPoint="SetWindowLongW", SetLastError=true)] static extern int SetStyle(IntPtr hwnd, int index, int value);
+    [DllImport("ntdll.dll")] static extern int NtQueryInformationProcess(IntPtr process, int infoClass,
+        [Out] IntPtr[] info, int length, out int returned);
+
+    static void DashboardStyle(IntPtr hwnd, bool hide)
+    {
+        var info = new IntPtr[6];
+        int returned;
+        uint pid;
+        if (NtQueryInformationProcess(new IntPtr(-1), 0, info, info.Length * IntPtr.Size, out returned) != 0 ||
+            GetWindowThreadProcessId(hwnd, out pid) == 0 || pid != info[5].ToInt64())
+            throw new InvalidOperationException("Unexpected window owner");
+        const int EXSTYLE = -20, TOOL = 0x80, APP = 0x40000;
+        int style = GetStyle(hwnd, EXSTYLE);
+        int next = hide ? (style & ~APP) | TOOL : style & ~TOOL;
+        if (next != style) SetStyle(hwnd, EXSTYLE, next);
+        if ((GetStyle(hwnd, EXSTYLE) & TOOL) != (next & TOOL))
+            throw new InvalidOperationException("Window style unchanged");
+    }
+
     [MTAThread]
     static int Main(string[] args)
     {
         Console.OutputEncoding = new UTF8Encoding(false);
         try
         {
-            if (args.Length == 1 && args[0] == "--list")
+            if (args.Length == 2 && (args[0] == "--tool-window" || args[0] == "--normal-window"))
+                DashboardStyle(new IntPtr(long.Parse(args[1])), args[0] == "--tool-window");
+            else if (args.Length == 1 && args[0] == "--list")
                 Console.WriteLine(json.Serialize(Devices()));
             else if (args.Length == 1 && args[0] == "--cpu")
                 Console.WriteLine(json.Serialize(new Dictionary<string, bool> {

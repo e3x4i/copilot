@@ -82,6 +82,7 @@ export interface ProviderTestReport {
 
 export const km = (window as unknown as { km: Bridge }).km
 const call = km.invoke
+export const isWindows = km.platform === 'win32'
 export const isMac = km.platform === 'darwin'
 
 export const api = {

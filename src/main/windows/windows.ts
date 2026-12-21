@@ -12,6 +12,9 @@ function load(win: BrowserWindow, page: 'index' | 'overlay' | 'picker', hash = '
   else void win.loadFile(join(__dirname, `../renderer/${page}.html`), { hash: hash.replace(/^#/, '') })
 }
 
+// On Windows toolbar sets WS_EX_TOOLWINDOW for Alt+Tab. Keep the dashboard focusable.
+const windowsToolWindow = () => process.platform === 'win32' ? { type: 'toolbar', skipTaskbar: true } : {}
+
 const webPreferences = {
   preload,
   contextIsolation: true,
@@ -20,13 +23,14 @@ const webPreferences = {
   spellcheck: false
 }
 
-export function createDashboard(): BrowserWindow {
+export function createDashboard(hideFromSwitcher = true): BrowserWindow {
   const win = new BrowserWindow({
     width: 1180,
     height: 780,
     minWidth: 880,
     minHeight: 600,
     show: false,
+    ...(hideFromSwitcher ? windowsToolWindow() : {}),
     title: 'Copilot',
     backgroundColor: '#0f1115',
     autoHideMenuBar: true,
@@ -73,6 +77,7 @@ export function createOverlay(o: OverlaySettings): BrowserWindow {
     minWidth: 300,
     minHeight: 120,
     show: false,
+    ...windowsToolWindow(),
     frame: false,
     resizable: true,
     movable: true,
@@ -103,6 +108,7 @@ export function createPicker(display: Electron.Display): BrowserWindow {
   const win = new BrowserWindow({
     ...display.bounds,
     show: false,
+    ...windowsToolWindow(),
     frame: false,
     resizable: false,
     movable: false,

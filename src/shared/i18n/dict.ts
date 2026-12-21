@@ -513,6 +513,7 @@ export const DICT: Record<string, [en: string, uk: string, zh: string]> = {
   'История не сохраняется': ['History is not saved', 'Історія не зберігається', '不保存历史记录'],
   'Copilot — слушает': ['Copilot — listening', 'Copilot — слухає', 'Copilot — 正在聆听'],
   'Copilot — пауза': ['Copilot — paused', 'Copilot — пауза', 'Copilot — 已暂停'],
+  'Открыть главное окно Copilot': ['Open Copilot main window', 'Відкрити головне вікно Copilot', '打开 Copilot 主窗口'],
   'Открыть Copilot': ['Open Copilot', 'Відкрити Copilot', '打开 Copilot'],
   'Показать/скрыть подсказки': ['Show/hide hints', 'Показати/сховати підказки', '显示/隐藏提示'],
   Пауза: ['Pause', 'Пауза', '暂停'],
@@ -1299,6 +1300,9 @@ export const DICT: Record<string, [en: string, uk: string, zh: string]> = {
       'Той самий прапорець Windows. Якщо під час дзвінка попросять показати екран, вікна Copilot не потраплять у потік — але ви їх бачите. Не гарантія: залежить від програми захоплення.',
       '同一个 Windows 标志。如果通话中被要求共享屏幕，Copilot 的窗口不会出现在画面中 — 但您自己能看到。这不是保证：取决于捕获程序。'
     ],
+  'Скрывать главное окно с панели задач и из Alt+Tab': ['Hide the main window from the taskbar and Alt+Tab', 'Приховувати головне вікно з панелі завдань і з Alt+Tab', '在任务栏和 Alt+Tab 中隐藏主窗口'],
+  'Открыть окно можно через трей или сочетанием {keys}.': ['Open the window from the tray or press {keys}.', 'Відкрити вікно можна з трея або клавішами {keys}.', '从系统托盘或按 {keys} 打开窗口。'],
+  'Не удалось изменить видимость окна.': ['Could not change window visibility.', 'Не вдалося змінити видимість вікна.', '无法更改窗口可见性。'],
   'Окно и трей': ['Window & tray', 'Вікно й трей', '窗口与托盘'],
   'Сворачивать в трей при закрытии и сворачивании': [
     'Minimize to tray on close and minimize',

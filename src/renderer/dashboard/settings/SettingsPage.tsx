@@ -2,7 +2,7 @@ import { t, tk } from '@shared/i18n'
 import { useState } from 'react'
 import { SHORTCUT_LABEL } from '@shared/shortcuts'
 import type { AppSnapshot, AsrStatus, DiagReport, ShortcutAction, ShortcutResult } from '@shared/types'
-import { api, isMac } from '../../lib/api'
+import { api, isMac, isWindows } from '../../lib/api'
 import { useAsync } from '../../lib/hooks'
 import { pretty, toAccelerator } from '../../lib/keys'
 import type { Ctx } from '../App'
@@ -44,6 +44,7 @@ export function SettingsPage({ ctx, snap, asr, tab }: { ctx: Ctx; snap: AppSnaps
 }
 
 function OverlayTab({ ctx, snap }: { ctx: Ctx; snap: AppSnapshot }) {
+  const [visibilityError, setVisibilityError] = useState<string | null>(null)
   const o = ctx.settings.overlay
   return (
     <div className="col" style={{ gap: 16 }}>
@@ -149,6 +150,22 @@ function OverlayTab({ ctx, snap }: { ctx: Ctx; snap: AppSnapshot }) {
                 )
           }
         />
+        {isWindows && <>
+          <Toggle
+            on={ctx.settings.window.hideFromSwitcher}
+            onChange={async (hideFromSwitcher) => {
+              setVisibilityError(null)
+              try {
+                await ctx.patch({ window: { hideFromSwitcher } })
+              } catch {
+                setVisibilityError(t('Не удалось изменить видимость окна.'))
+              }
+            }}
+            label={t('Скрывать главное окно с панели задач и из Alt+Tab')}
+            hint={t('Открыть окно можно через трей или сочетанием {keys}.', { keys: pretty(ctx.settings.shortcuts.showDashboard) })}
+          />
+          <ErrorText text={visibilityError} />
+        </>}
       </Section>
 
       <Section title={t('Окно и трей')}>

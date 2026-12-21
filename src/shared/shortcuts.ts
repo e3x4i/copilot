@@ -2,6 +2,7 @@ import { tk } from './i18n'
 import type { ShortcutAction } from './types'
 
 export const SHORTCUT_LABEL: Record<ShortcutAction, string> = {
+  showDashboard: tk('Открыть главное окно Copilot'),
   toggleOverlay: tk('Показать / скрыть подсказки'),
   toggleListen: tk('Пауза / продолжить (или начать сессию)'),
   answerNow: tk('Ответить сейчас'),

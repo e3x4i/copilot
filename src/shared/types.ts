@@ -190,7 +190,7 @@ export interface KnowledgeDoc {
 }
 
 export type ShortcutResult = { ok: true } | { ok: false; reason: 'invalid' | 'busy' | 'duplicate'; other?: ShortcutAction }
-export type ShortcutAction = 'toggleOverlay' | 'toggleListen' | 'answerNow' | 'snapRegion' | 'scrollUp' | 'scrollDown' | 'expand' | 'panic'
+export type ShortcutAction = 'showDashboard' | 'toggleOverlay' | 'toggleListen' | 'answerNow' | 'snapRegion' | 'scrollUp' | 'scrollDown' | 'expand' | 'panic'
 
 export interface OverlaySettings {
   bounds: { x: number; y: number; width: number; height: number } | null
@@ -235,6 +235,7 @@ export interface Settings {
 
 export interface WindowSettings {
   /** Close/minimize hides the main window to the tray instead of quitting; the session keeps running. */
+  hideFromSwitcher: boolean
   minimizeToTray: boolean
   /** Apply WDA_EXCLUDEFROMCAPTURE to the main window and region picker too, so a shared screen does not reveal them. */
   protectFromCapture: boolean
